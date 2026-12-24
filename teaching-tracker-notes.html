@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>teaching-tracker-notes</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Privacy blur utility */
+    .privacy-active .sensitive-data {
+      filter: blur(6px);
+      user-select: none;
+      transition: filter 0.2s ease;
+    }
+    .sensitive-data {
+      transition: filter 0.2s ease;
+    }
+
+    /* Subtle custom scrollbar */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Modal transitions */
+    .modal-backdrop {
+      transition: opacity 0.2s ease;
+    }
+    .modal-panel {
+      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
+    }
+  </style>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen antialiased pb-24">
+
+  <!-- Toast Notification Container (replaces alert/confirm) -->
+  <div id="toastContainer" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] flex flex-col gap-2 w-[92%] max-w-sm pointer-events-none"></div>
+
+  <!-- Sticky Header -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <!-- Logo & Title -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
+          <!-- Book SVG Icon -->
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 leading-tight truncate">teaching-tracker-notes</h1>
+          <p class="text-[11px] font-medium text-slate-500 leading-none mt-0.5 truncate">Local-Only Teaching Tracker</p>
+        </div>
+      </div>
+
+      <!-- Header Actions -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <!-- Privacy Blur Toggle -->
+        <button id="privacyToggleBtn" type="button" title="Toggle Privacy Blur"
+          class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 active:scale-95 transition">
+          <svg id="eyeOpenIcon" class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+          </svg>
+          <svg id="eyeOffIcon" class="w-4 h-4 text-indigo-600 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+          </svg>
+          <span class="hidden sm:inline" id="privacyLabel">Privacy</span>
+        </button>
+
+        <!-- Transfer / Data Modal Button -->
+        <button id="openDataModalBtn" type="button" title="Transfer Export / Import & Settings"
+          class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 active:scale-95 transition">
+          <svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+          </svg>
+          <span class="hidden sm:inline">Transfer</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-3xl mx-auto px-4 pt-4 space-y-4">
+
+    <!-- Search Bar -->
+    <div class="relative">
+      <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+      </svg>
+      <input
+        id="searchInput"
+        type="search"
+        placeholder="Search name, neighborhood, language, or notes..."
+        class="w-full pl-10 pr-9 py-2.5 bg-white border border-slate-200 rounded-2xl text-sm text-slate-800 placeholder:text-slate-400 shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition"
+      />
+      <button id="clearSearchBtn" type="button" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Summary / Status Filter Pills -->
+    <div id="statusPills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" role="tablist" aria-label="Filter by status">
+      <!-- Dynamically populated -->
+    </div>
+
+    <!-- People Cards List -->
+    <section id="peopleList" class="grid grid-cols-1 gap-3" aria-live="polite">
+      <!-- Dynamically populated -->
+    </section>
+
+    <!-- Empty State -->
+    <div id="emptyState" class="hidden text-center py-12 px-6 bg-white border border-dashed border-slate-300 rounded-2xl">
+      <div class="w-12 h-12 mx-auto rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-3">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+      </div>
+      <h3 class="text-sm font-semibold text-slate-800">No people match your filter</h3>
+      <p class="text-xs text-slate-500 mt-1">Try adjusting your search or add a new person to start tracking.</p>
+      <button id="emptyAddBtn" type="button" class="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 active:scale-95 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+        Add Person
+      </button>
+    </div>
+
+  </main>
+
+  <!-- Floating Action Button (Add Person) -->
+  <button id="fabAddBtn" type="button"
+    class="fixed bottom-5 right-5 z-30 inline-flex items-center gap-2 px-4 py-3.5 rounded-2xl bg-indigo-600 text-white font-semibold text-sm shadow-lg shadow-indigo-600/30 hover:bg-indigo-700 active:scale-95 transition">
+    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+    </svg>
+    <span>Add Person</span>
+  </button>
+
+  <!-- =========================================================
+       MODAL 1: PERSON DETAIL & LESSON LOG
+  ========================================================== -->
+  <div id="detailModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="modal-backdrop fixed inset-0 bg-slate-900/40 backdrop-blur-[2px]" data-close="detailModal"></div>
+    <div class="modal-panel relative z-10 w-full sm:max-w-lg max-h-[90vh] bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden">
+      <!-- Top Bar -->
+      <div class="px-5 py-4 border-b border-slate-100 flex items-start justify-between gap-3 bg-white">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h2 id="detailName" class="text-lg font-bold text-slate-900 truncate sensitive-data">Person Name</h2>
+            <span id="detailStatusBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold">Status</span>
+          </div>
+          <p id="detailSubtitle" class="text-xs text-slate-500 mt-1 truncate">Neighborhood • Language</p>
+        </div>
+        <button type="button" data-close="detailModal" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Scrollable Body -->
+      <div class="p-5 overflow-y-auto space-y-5 flex-1">
+        <!-- Quick Info Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="p-3 rounded-2xl bg-slate-50 border border-slate-100">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Contact</p>
+            <p id="detailContact" class="text-sm font-medium text-slate-800 mt-0.5 sensitive-data">—</p>
+          </div>
+          <div class="p-3 rounded-2xl bg-indigo-50/70 border border-indigo-100">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-indigo-500">Next Commitment</p>
+            <p id="detailCommitment" class="text-sm font-medium text-indigo-950 mt-0.5">—</p>
+          </div>
+        </div>
+
+        <!-- Background Notes -->
+        <div>
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Household & Background</h3>
+          <p id="detailNotes" class="text-sm text-slate-700 bg-slate-50 rounded-2xl p-3.5 border border-slate-100 leading-relaxed whitespace-pre-line">No background notes yet.</p>
+        </div>
+
+        <!-- Quick Actions Row -->
+        <div class="flex items-center gap-2">
+          <button id="editPersonBtn" type="button" class="flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50 active:scale-[0.99] transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+            Edit Profile
+          </button>
+          <button id="deletePersonBtn" type="button" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white border border-rose-200 text-rose-600 text-xs font-semibold hover:bg-rose-50 active:scale-[0.99] transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            Remove
+          </button>
+        </div>
+
+        <!-- Inline Confirm Delete Box (no confirm()) -->
+        <div id="deleteConfirmBox" class="hidden p-3.5 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-between gap-3">
+          <p class="text-xs font-medium text-rose-800">Remove this person and all lesson notes?</p>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="cancelDeleteBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-600">Cancel</button>
+            <button id="confirmDeleteBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-rose-600 text-xs font-semibold text-white">Delete</button>
+          </div>
+        </div>
+
+        <!-- Quick Lesson Log Form -->
+        <div class="pt-2 border-t border-slate-100">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-slate-900">Lesson Notes Log</h3>
+            <span id="lessonCountBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0 logged</span>
+          </div>
+
+          <form id="lessonForm" class="p-3.5 rounded-2xl bg-emerald-50/60 border border-emerald-200/70 space-y-2.5 mb-4">
+            <div class="text-xs font-semibold text-emerald-800 flex items-center gap-1.5">
+              <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+              Log a Lesson / Visit
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input id="lessonDate" type="date" required class="w-full px-3 py-2 rounded-xl bg-white border border-emerald-200 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+              <input id="lessonTopic" type="text" required placeholder="Topic (e.g., Restoration)" class="w-full px-3 py-2 rounded-xl bg-white border border-emerald-200 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+            </div>
+            <input id="lessonAttendees" type="text" placeholder="Who attended? (e.g., Maria, Elder Smith)" class="w-full px-3 py-2 rounded-xl bg-white border border-emerald-200 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+            <textarea id="lessonNotes" rows="2" placeholder="Key takeaways, questions, or commitments invited..." class="w-full px-3 py-2 rounded-xl bg-white border border-emerald-200 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 resize-none"></textarea>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 active:scale-[0.99] transition shadow-sm">
+              Save Lesson Note
+            </button>
+          </form>
+
+          <!-- Chronological Lesson History -->
+          <div id="lessonHistoryList" class="space-y-2.5">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 2: ADD / EDIT PERSON FORM
+  ========================================================== -->
+  <div id="personFormModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="modal-backdrop fixed inset-0 bg-slate-900/40 backdrop-blur-[2px]" data-close="personFormModal"></div>
+    <div class="modal-panel relative z-10 w-full sm:max-w-lg max-h-[90vh] bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h2 id="personFormTitle" class="text-base font-bold text-slate-900">Add Person</h2>
+        <button type="button" data-close="personFormModal" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="personForm" class="p-5 overflow-y-auto space-y-3.5 flex-1">
+        <input type="hidden" id="personIdInput" />
+
+        <div>
+          <label for="nameInput" class="block text-xs font-semibold text-slate-700 mb-1">Full Name *</label>
+          <input id="nameInput" type="text" required placeholder="e.g., Mateo & Sofia Morales"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="statusInput" class="block text-xs font-semibold text-slate-700 mb-1">Status *</label>
+            <select id="statusInput" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500">
+              <option value="New">New</option>
+              <option value="Active">Active</option>
+              <option value="Returning">Returning</option>
+              <option value="On Hold">On Hold</option>
+            </select>
+          </div>
+          <div>
+            <label for="languageInput" class="block text-xs font-semibold text-slate-700 mb-1">Language</label>
+            <input id="languageInput" type="text" placeholder="e.g., English, Spanish"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="neighborhoodInput" class="block text-xs font-semibold text-slate-700 mb-1">Neighborhood / Zone</label>
+            <input id="neighborhoodInput" type="text" placeholder="e.g., Northside Ward"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+          </div>
+          <div>
+            <label for="contactInput" class="block text-xs font-semibold text-slate-700 mb-1">Preferred Contact</label>
+            <input id="contactInput" type="text" placeholder="e.g., Text (555-0192)"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+          </div>
+        </div>
+
+        <div>
+          <label for="commitmentInput" class="block text-xs font-semibold text-slate-700 mb-1">Next Commitment</label>
+          <input id="commitmentInput" type="text" placeholder="e.g., Read 3 Nephi 11 before Thursday"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+        </div>
+
+        <div>
+          <label for="notesInput" class="block text-xs font-semibold text-slate-700 mb-1">Household / Background Notes</label>
+          <textarea id="notesInput" rows="3" placeholder="Work schedule, family members, interests, best times to visit..."
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 resize-none"></textarea>
+        </div>
+
+        <div class="pt-2 flex items-center gap-2">
+          <button type="button" data-close="personFormModal" class="flex-1 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50 transition">Cancel</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 active:scale-[0.99] transition shadow-sm">Save Person</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 3: TRANSFER EXPORT / IMPORT & SETTINGS
+  ========================================================== -->
+  <div id="dataModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="modal-backdrop fixed inset-0 bg-slate-900/40 backdrop-blur-[2px]" data-close="dataModal"></div>
+    <div class="modal-panel relative z-10 w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Transfer & Backup</h2>
+          <p class="text-[11px] text-slate-500">All data stays 100% local on this device.</p>
+        </div>
+        <button type="button" data-close="dataModal" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <!-- Export JSON -->
+        <button id="exportJsonBtn" type="button" class="w-full flex items-center justify-between p-3.5 rounded-2xl border border-indigo-200 bg-indigo-50/60 hover:bg-indigo-50 transition text-left">
+          <div>
+            <p class="text-sm font-semibold text-indigo-950">Export Transfer JSON</p>
+            <p class="text-xs text-indigo-700/80 mt-0.5">Download a backup to hand off an area</p>
+          </div>
+          <svg class="w-5 h-5 text-indigo-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+        </button>
+
+        <!-- Import JSON -->
+        <label class="w-full flex items-center justify-between p-3.5 rounded-2xl border border-emerald-200 bg-emerald-50/60 hover:bg-emerald-50 transition cursor-pointer">
+          <div>
+            <p class="text-sm font-semibold text-emerald-950">Import Transfer JSON</p>
+            <p class="text-xs text-emerald-700/80 mt-0.5">Load records from an outgoing companion</p>
+          </div>
+          <svg class="w-5 h-5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+          <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden" />
+        </label>
+
+        <!-- Reset / Clear Section -->
+        <div class="pt-3 border-t border-slate-100 space-y-2">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Local Storage Controls</p>
+          <div class="flex items-center gap-2">
+            <button id="restoreSeedBtn" type="button" class="flex-1 py-2.5 px-3 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">
+              Restore Sample Data
+            </button>
+            <button id="clearAllBtn" type="button" class="flex-1 py-2.5 px-3 rounded-xl border border-rose-200 text-xs font-semibold text-rose-600 hover:bg-rose-50 transition">
+              Clear All Data
+            </button>
+          </div>
+          <div id="clearConfirmBox" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-between gap-2">
+            <span class="text-xs font-medium text-rose-800">Erase all local records?</span>
+            <div class="flex gap-1.5">
+              <button id="cancelClearBtn" type="button" class="px-2 py-1 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-600">Cancel</button>
+              <button id="confirmClearBtn" type="button" class="px-2 py-1 rounded-lg bg-rose-600 text-xs font-semibold text-white">Erase</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       JAVASCRIPT LOGIC
+  ========================================================== -->
+  <script>
+    (function () {
+      const STORAGE_KEY = 'areabook_mini_people_v1';
+      const PRIVACY_KEY = 'areabook_mini_privacy_v1';
+
+      // Status badge styling map
+      const STATUS_STYLES = {
+        'Active': 'bg-emerald-100 text-emerald-800 border-emerald-200',
+        'New': 'bg-indigo-100 text-indigo-800 border-indigo-200',
+        'Returning': 'bg-amber-100 text-amber-800 border-amber-200',
+        'On Hold': 'bg-slate-200 text-slate-700 border-slate-300',
+      };
+
+      const FILTER_ORDER = ['All', 'Active', 'New', 'Returning', 'On Hold'];
+
+      // Seed Data (fictional learners)
+      function getSeedData() {
+        return [
+          {
+            id: 'p-1',
+            name: 'Mateo & Sofia Morales',
+            status: 'Active',
+            neighborhood: 'Oakridge North',
+            contact: 'Text · (555) 014-8821',
+            language: 'Spanish / English',
+            notes: 'Young couple with a 3-year-old son (Leo). Mateo works evening shifts on Tue/Thu, so Wednesday mornings at 10 AM work best. Very interested in family prayer and Book of Mormon stories.',
+            nextCommitment: 'Read 3 Nephi 11 together before Wednesday',
+            lessons: [
+              {
+                id: 'l-101',
+                date: '2026-12-19',
+                topic: 'The Gospel of Jesus Christ',
+                attendees: 'Mateo, Sofia, Elder Grant',
+                notes: 'Great discussion on baptism. Sofia asked thoughtful questions about keeping covenants in daily family life.'
+              },
+              {
+                id: 'l-102',
+                date: '2026-12-12',
+                topic: 'The Restoration',
+                attendees: 'Mateo, Sofia',
+                notes: 'Shared the First Vision account. They accepted a Spanish Book of Mormon and prayed together at the end.'
+              }
+            ]
+          },
+          {
+            id: 'p-2',
+            name: 'David Chen',
+            status: 'New',
+            neighborhood: 'Downtown East',
+            contact: 'Call · (555) 019-3402',
+            language: 'English',
+            notes: 'Referred by Brother Tanaka. University student studying architecture. Curious about finding peace during stressful semesters. Prefers meeting at the park or campus library.',
+            nextCommitment: 'Attend sacrament meeting this Sunday at 11 AM',
+            lessons: [
+              {
+                id: 'l-201',
+                date: '2026-12-21',
+                topic: 'Intro / Getting to Know You',
+                attendees: 'David',
+                notes: 'Short 20-minute porch visit. Shared Alma 32 briefly and scheduled a full lesson for next week.'
+              }
+            ]
+          },
+          {
+            id: 'p-3',
+            name: 'Elena Petrov',
+            status: 'Returning',
+            neighborhood: 'Pine Valley Ward',
+            contact: 'Text · (555) 017-6630',
+            language: 'English',
+            notes: 'Was taught two years ago before moving for work. Reached back out to the ward last week. Loves hymns and scripture study. Quiet dog at the house (friendly).',
+            nextCommitment: 'Review Plan of Salvation diagram',
+            lessons: [
+              {
+                id: 'l-301',
+                date: '2026-12-17',
+                topic: 'Plan of Salvation (Refresher)',
+                attendees: 'Elena, Sister Hayes',
+                notes: 'Felt strong spirit talking about eternal families. Wants to introduce us to her sister next month.'
+              }
+            ]
+          },
+          {
+            id: 'p-4',
+            name: 'Marcus Robinson',
+            status: 'On Hold',
+            neighborhood: 'Westside Zone',
+            contact: 'Text · (555) 012-9045',
+            language: 'English',
+            notes: 'Traveling out of town for work until mid-January. Asked us to check back in after the holidays.',
+            nextCommitment: 'Send friendly check-in text on Jan 15',
+            lessons: []
+          }
+        ];
+      }
+
+      // App State
+      let people = [];
+      let currentFilter = 'All';
+      let searchQuery = '';
+      let activePersonId = null;
+      let isPrivacyOn = false;
+
+      // DOM References
+      const peopleListEl = document.getElementById('peopleList');
+      const statusPillsEl = document.getElementById('statusPills');
+      const emptyStateEl = document.getElementById('emptyState');
+      const searchInput = document.getElementById('searchInput');
+      const clearSearchBtn = document.getElementById('clearSearchBtn');
+      const privacyToggleBtn = document.getElementById('privacyToggleBtn');
+      const eyeOpenIcon = document.getElementById('eyeOpenIcon');
+      const eyeOffIcon = document.getElementById('eyeOffIcon');
+      const privacyLabel = document.getElementById('privacyLabel');
+
+      // Modals
+      const detailModal = document.getElementById('detailModal');
+      const personFormModal = document.getElementById('personFormModal');
+      const dataModal = document.getElementById('dataModal');
+
+      // Load Initial Data
+      function loadState() {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            people = Array.isArray(parsed) ? parsed : getSeedData();
+          } else {
+            people = getSeedData();
+            savePeople();
+          }
+        } catch (err) {
+          people = getSeedData();
+        }
+
+        try {
+          isPrivacyOn = localStorage.getItem(PRIVACY_KEY) === 'true';
+        } catch (err) {
+          isPrivacyOn = false;
+        }
+        applyPrivacyUI();
+      }
+
+      function savePeople() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(people));
+        } catch (err) {
+          showToast('Could not save to local storage.', 'error');
+        }
+      }
+
+      // Toast helper (replaces alert)
+      function showToast(message, type = 'success') {
+        const container = document.getElementById('toastContainer');
+        const toast = document.createElement('div');
+        const color = type === 'error'
+          ? 'bg-rose-600 text-white'
+          : type === 'info'
+            ? 'bg-slate-800 text-white'
+            : 'bg-emerald-600 text-white';
+
+        toast.className = `pointer-events-auto px-4 py-2.5 rounded-2xl shadow-lg text-xs font-semibold text-center transition-all duration-200 ${color}`;
+        toast.textContent = message;
+        container.appendChild(toast);
+
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateY(-6px)';
+          setTimeout(() => toast.remove(), 220);
+        }, 2400);
+      }
+
+      // Privacy Mode
+      function applyPrivacyUI() {
+        document.body.classList.toggle('privacy-active', isPrivacyOn);
+        eyeOpenIcon.classList.toggle('hidden', isPrivacyOn);
+        eyeOffIcon.classList.toggle('hidden', !isPrivacyOn);
+        privacyToggleBtn.classList.toggle('bg-indigo-50', isPrivacyOn);
+        privacyToggleBtn.classList.toggle('border-indigo-200', isPrivacyOn);
+        privacyLabel.textContent = isPrivacyOn ? 'Hidden' : 'Privacy';
+      }
+
+      privacyToggleBtn.addEventListener('click', () => {
+        isPrivacyOn = !isPrivacyOn;
+        try { localStorage.setItem(PRIVACY_KEY, String(isPrivacyOn)); } catch (e) {}
+        applyPrivacyUI();
+        showToast(isPrivacyOn ? 'Privacy blur enabled' : 'Privacy blur disabled', 'info');
+      });
+
+      // Modal Helpers
+      function openModal(modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closeModal(modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        document.body.style.overflow = '';
+        if (modal === detailModal) {
+          document.getElementById('deleteConfirmBox').classList.add('hidden');
+        }
+        if (modal === dataModal) {
+          document.getElementById('clearConfirmBox').classList.add('hidden');
+        }
+      }
+
+      document.querySelectorAll('[data-close]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = document.getElementById(btn.getAttribute('data-close'));
+          if (target) closeModal(target);
+        });
+      });
+
+      // Escape key closes active modal
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          [detailModal, personFormModal, dataModal].forEach(m => {
+            if (!m.classList.contains('hidden')) closeModal(m);
+          });
+        }
+      });
+
+      // Formatting helpers
+      function escapeHtml(str) {
+        const div = document.createElement('div');
+        div.textContent = str || '';
+        return div.innerHTML;
+      }
+
+      function formatDate(dateStr) {
+        if (!dateStr) return 'No date';
+        const parts = dateStr.split('-');
+        if (parts.length !== 3) return dateStr;
+        const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+        return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+      }
+
+      function getLatestLesson(person) {
+        if (!person.lessons || person.lessons.length === 0) return null;
+        return [...person.lessons].sort((a, b) => (b.date || '').localeCompare(a.date || ''))[0];
+      }
+
+      // Render Status Pills
+      function renderStatusPills() {
+        const counts = { All: people.length, Active: 0, New: 0, Returning: 0, 'On Hold': 0 };
+        people.forEach(p => {
+          if (counts[p.status] !== undefined) counts[p.status]++;
+        });
+
+        statusPillsEl.innerHTML = FILTER_ORDER.map(status => {
+          const isActive = currentFilter === status;
+          const baseClasses = 'shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold transition active:scale-95 border';
+          const stateClasses = isActive
+            ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+            : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50';
+          const badgeClasses = isActive
+            ? 'bg-white/20 text-white'
+            : 'bg-slate-100 text-slate-600';
+
+          return `
+            <button type="button" data-filter="${status}" class="${baseClasses} ${stateClasses}" role="tab" aria-selected="${isActive}">
+              <span>${status}</span>
+              <span class="px-1.5 py-0.5 rounded-full text-[10px] leading-none font-bold ${badgeClasses}">${counts[status]}</span>
+            </button>
+          `;
+        }).join('');
+
+        statusPillsEl.querySelectorAll('button[data-filter]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            currentFilter = btn.getAttribute('data-filter');
+            renderStatusPills();
+            renderPeopleList();
+          });
+        });
+      }
+
+      // Render People Cards
+      function renderPeopleList() {
+        const q = searchQuery.trim().toLowerCase();
+
+        const filtered = people.filter(p => {
+          const matchesStatus = currentFilter === 'All' || p.status === currentFilter;
+          if (!matchesStatus) return false;
+          if (!q) return true;
+
+          const lessonText = (p.lessons || []).map(l => `${l.topic} ${l.notes} ${l.attendees}`).join(' ');
+          const haystack = `${p.name} ${p.neighborhood} ${p.language} ${p.contact} ${p.notes} ${p.nextCommitment} ${lessonText}`.toLowerCase();
+          return haystack.includes(q);
+        });
+
+        if (filtered.length === 0) {
+          peopleListEl.innerHTML = '';
+          emptyStateEl.classList.remove('hidden');
+          return;
+        }
+
+        emptyStateEl.classList.add('hidden');
+
+        peopleListEl.innerHTML = filtered.map(person => {
+          const badgeStyle = STATUS_STYLES[person.status] || STATUS_STYLES['On Hold'];
+          const latest = getLatestLesson(person);
+          const lastTaughtLabel = latest ? `${formatDate(latest.date)} · ${escapeHtml(latest.topic)}` : 'Not taught yet';
+
+          return `
+            <article data-person-id="${person.id}"
+              class="group bg-white border border-slate-200/90 rounded-2xl p-4 shadow-sm hover:border-indigo-300 hover:shadow-md transition cursor-pointer active:scale-[0.995]">
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <h3 class="text-base font-bold text-slate-900 truncate sensitive-data">${escapeHtml(person.name)}</h3>
+                  <div class="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1 text-xs text-slate-500">
+                    <span class="inline-flex items-center gap-1">
+                      <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                      ${escapeHtml(person.neighborhood || 'No area')}
+                    </span>
+                    <span class="text-slate-300">•</span>
+                    <span>${escapeHtml(person.language || 'English')}</span>
+                  </div>
+                </div>
+                <span class="shrink-0 inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${badgeStyle}">
+                  ${escapeHtml(person.status)}
+                </span>
+              </div>
+
+              <!-- Contact & Last Taught -->
+              <div class="mt-3 pt-3 border-t border-slate-100 space-y-1.5 text-xs">
+                <div class="flex items-center justify-between gap-2 text-slate-600">
+                  <span class="truncate sensitive-data">
+                    <strong class="font-semibold text-slate-700">Contact:</strong> ${escapeHtml(person.contact || '—')}
+                  </span>
+                  <span class="shrink-0 text-[11px] font-medium text-slate-400">${(person.lessons || []).length} notes</span>
+                </div>
+                <p class="text-slate-600 truncate">
+                  <strong class="font-semibold text-slate-700">Last taught:</strong> ${lastTaughtLabel}
+                </p>
+                ${person.nextCommitment ? `
+                  <div class="mt-2 px-3 py-1.5 rounded-xl bg-indigo-50/70 border border-indigo-100/80 text-indigo-900 font-medium flex items-center gap-1.5">
+                    <svg class="w-3.5 h-3.5 text-indigo-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <span class="truncate">${escapeHtml(person.nextCommitment)}</span>
+                  </div>
+                ` : ''}
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        peopleListEl.querySelectorAll('article[data-person-id]').forEach(card => {
+          card.addEventListener('click', () => {
+            openPersonDetail(card.getAttribute('data-person-id'));
+          });
+        });
+      }
+
+      function renderAll() {
+        renderStatusPills();
+        renderPeopleList();
+      }
+
+      // Open Person Detail Modal
+      function openPersonDetail(personId) {
+        const person = people.find(p => p.id === personId);
+        if (!person) return;
+        activePersonId = personId;
+
+        document.getElementById('detailName').textContent = person.name;
+        const badge = document.getElementById('detailStatusBadge');
+        badge.textContent = person.status;
+        badge.className = `inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${STATUS_STYLES[person.status] || STATUS_STYLES['On Hold']}`;
+
+        document.getElementById('detailSubtitle').textContent = `${person.neighborhood || 'No area'} • ${person.language || 'English'}`;
+        document.getElementById('detailContact').textContent = person.contact || '—';
+        document.getElementById('detailCommitment').textContent = person.nextCommitment || 'None set';
+        document.getElementById('detailNotes').textContent = person.notes || 'No background notes yet.';
+
+        // Default lesson date to today
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('lessonDate').value = today;
+
+        renderLessonHistory(person);
+        openModal(detailModal);
+      }
+
+      function renderLessonHistory(person) {
+        const container = document.getElementById('lessonHistoryList');
+        const lessons = [...(person.lessons || [])].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+        document.getElementById('lessonCountBadge').textContent = `${lessons.length} logged`;
+
+        if (lessons.length === 0) {
+          container.innerHTML = `<p class="text-xs text-slate-400 text-center py-4 bg-slate-50 rounded-2xl border border-dashed border-slate-200">No lesson notes yet. Log your first visit above!</p>`;
+          return;
+        }
+
+        container.innerHTML = lessons.map(lesson => `
+          <div class="p-3.5 rounded-2xl bg-white border border-slate-200/80 shadow-xs">
+            <div class="flex items-start justify-between gap-2">
+              <h4 class="text-xs font-bold text-slate-900">${escapeHtml(lesson.topic)}</h4>
+              <span class="shrink-0 text-[11px] font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">${formatDate(lesson.date)}</span>
+            </div>
+            ${lesson.attendees ? `<p class="text-[11px] text-slate-500 mt-1"><strong class="font-medium text-slate-600">Attended:</strong> ${escapeHtml(lesson.attendees)}</p>` : ''}
+            ${lesson.notes ? `<p class="text-xs text-slate-700 mt-1.5 leading-relaxed whitespace-pre-line">${escapeHtml(lesson.notes)}</p>` : ''}
+          </div>
+        `).join('');
+      }
+
+      // Add Lesson Note
+      document.getElementById('lessonForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const person = people.find(p => p.id === activePersonId);
+        if (!person) return;
+
+        const date = document.getElementById('lessonDate').value;
+        const topic = document.getElementById('lessonTopic').value.trim();
+        const attendees = document.getElementById('lessonAttendees').value.trim();
+        const notes = document.getElementById('lessonNotes').value.trim();
+        if (!topic) return;
+
+        if (!Array.isArray(person.lessons)) person.lessons = [];
+        person.lessons.unshift({
+          id: 'l-' + Date.now(),
+          date,
+          topic,
+          attendees,
+          notes
+        });
+
+        savePeople();
+        e.target.reset();
+        document.getElementById('lessonDate').value = new Date().toISOString().split('T')[0];
+
+        renderLessonHistory(person);
+        renderAll();
+        showToast('Lesson note saved');
+      });
+
+      // Open Add / Edit Person Modal
+      function openAddPersonForm() {
+        document.getElementById('personFormTitle').textContent = 'Add Person';
+        document.getElementById('personIdInput').value = '';
+        document.getElementById('personForm').reset();
+        document.getElementById('statusInput').value = 'New';
+        openModal(personFormModal);
+      }
+
+      function openEditPersonForm(personId) {
+        const person = people.find(p => p.id === personId);
+        if (!person) return;
+
+        document.getElementById('personFormTitle').textContent = 'Edit Person';
+        document.getElementById('personIdInput').value = person.id;
+        document.getElementById('nameInput').value = person.name || '';
+        document.getElementById('statusInput').value = person.status || 'Active';
+        document.getElementById('languageInput').value = person.language || '';
+        document.getElementById('neighborhoodInput').value = person.neighborhood || '';
+        document.getElementById('contactInput').value = person.contact || '';
+        document.getElementById('commitmentInput').value = person.nextCommitment || '';
+        document.getElementById('notesInput').value = person.notes || '';
+
+        closeModal(detailModal);
+        openModal(personFormModal);
+      }
+
+      document.getElementById('fabAddBtn').addEventListener('click', openAddPersonForm);
+      document.getElementById('emptyAddBtn').addEventListener('click', openAddPersonForm);
+      document.getElementById('editPersonBtn').addEventListener('click', () => {
+        if (activePersonId) openEditPersonForm(activePersonId);
+      });
+
+      // Save Add / Edit Person
+      document.getElementById('personForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const id = document.getElementById('personIdInput').value;
+        const payload = {
+          name: document.getElementById('nameInput').value.trim(),
+          status: document.getElementById('statusInput').value,
+          language: document.getElementById('languageInput').value.trim() || 'English',
+          neighborhood: document.getElementById('neighborhoodInput').value.trim(),
+          contact: document.getElementById('contactInput').value.trim(),
+          nextCommitment: document.getElementById('commitmentInput').value.trim(),
+          notes: document.getElementById('notesInput').value.trim(),
+        };
+
+        if (!payload.name) return;
+
+        if (id) {
+          const idx = people.findIndex(p => p.id === id);
+          if (idx !== -1) {
+            people[idx] = { ...people[idx], ...payload };
+            showToast('Profile updated');
+          }
+        } else {
+          people.unshift({
+            id: 'p-' + Date.now(),
+            ...payload,
+            lessons: []
+          });
+          showToast('Person added');
+        }
+
+        savePeople();
+        closeModal(personFormModal);
+        renderAll();
+      });
+
+      // Delete Person (inline confirmation)
+      document.getElementById('deletePersonBtn').addEventListener('click', () => {
+        document.getElementById('deleteConfirmBox').classList.remove('hidden');
+      });
+      document.getElementById('cancelDeleteBtn').addEventListener('click', () => {
+        document.getElementById('deleteConfirmBox').classList.add('hidden');
+      });
+      document.getElementById('confirmDeleteBtn').addEventListener('click', () => {
+        people = people.filter(p => p.id !== activePersonId);
+        savePeople();
+        closeModal(detailModal);
+        renderAll();
+        showToast('Person removed', 'info');
+      });
+
+      // Search Input
+      searchInput.addEventListener('input', () => {
+        searchQuery = searchInput.value;
+        clearSearchBtn.classList.toggle('hidden', !searchQuery);
+        renderPeopleList();
+      });
+      clearSearchBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        searchQuery = '';
+        clearSearchBtn.classList.add('hidden');
+        renderPeopleList();
+        searchInput.focus();
+      });
+
+      // Data / Transfer Modal
+      document.getElementById('openDataModalBtn').addEventListener('click', () => {
+        openModal(dataModal);
+      });
+
+      // Export JSON
+      document.getElementById('exportJsonBtn').addEventListener('click', () => {
+        try {
+          const blob = new Blob([JSON.stringify(people, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          const dateStamp = new Date().toISOString().split('T')[0];
+          a.href = url;
+          a.download = `teaching-tracker-notes-${dateStamp}.json`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          showToast('Transfer JSON downloaded');
+        } catch (err) {
+          showToast('Export failed', 'error');
+        }
+      });
+
+      // Import JSON
+      document.getElementById('importJsonInput').addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const imported = JSON.parse(String(reader.result));
+            if (!Array.isArray(imported)) throw new Error('Invalid format');
+            people = imported;
+            savePeople();
+            currentFilter = 'All';
+            renderAll();
+            closeModal(dataModal);
+            showToast(`Imported ${people.length} people`);
+          } catch (err) {
+            showToast('Invalid JSON transfer file', 'error');
+          } finally {
+            e.target.value = '';
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      // Restore Sample Data
+      document.getElementById('restoreSeedBtn').addEventListener('click', () => {
+        people = getSeedData();
+        savePeople();
+        currentFilter = 'All';
+        renderAll();
+        closeModal(dataModal);
+        showToast('Sample data restored', 'info');
+      });
+
+      // Clear All Data
+      document.getElementById('clearAllBtn').addEventListener('click', () => {
+        document.getElementById('clearConfirmBox').classList.remove('hidden');
+      });
+      document.getElementById('cancelClearBtn').addEventListener('click', () => {
+        document.getElementById('clearConfirmBox').classList.add('hidden');
+      });
+      document.getElementById('confirmClearBtn').addEventListener('click', () => {
+        people = [];
+        savePeople();
+        currentFilter = 'All';
+        renderAll();
+        closeModal(dataModal);
+        showToast('All local data cleared', 'info');
+      });
+
+      // Initialize App
+      loadState();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
